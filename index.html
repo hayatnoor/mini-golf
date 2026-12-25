@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sugar Links mini golf</title>
+<meta name="claude:search" content="Sugar Links is a nine-hole 3D candy mini golf game in the spirit of early-2000s browser arcade games. Aim with the mouse or a finger, hold to fill the power meter and release to putt past gumdrop bumpers, a gingerbread windmill, a fudge river and soda straws. One to four players take turns on a shared scorecard. Glossy pink, mint and candy-cane look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap">
+<style>
+:root{color-scheme:light;--berry:#b3104f;--ink:#4a0a2c;--teal:#0b8f9c;--sun:#ffd62e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;font:500 16px/1.4 Fredoka,"Trebuchet MS",sans-serif;color:var(--ink);background:repeating-linear-gradient(115deg,#ff8fbd 0 38px,#ff7db1 38px 76px);display:grid;place-items:center;overflow:hidden}
+button{font:600 16px/1.1 Fredoka,"Trebuchet MS",sans-serif;color:#fff;min-height:44px;padding:8px 14px;border:2px solid #fff;border-radius:22px;cursor:pointer;background:linear-gradient(#35bdc6 0 48%,#0b8f9c 52%);box-shadow:0 3px 0 #06616b;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(2px);box-shadow:0 1px 0 #06616b}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=false]{background:linear-gradient(#a58a98 0 48%,#80606f 52%);box-shadow:0 3px 0 #553c49}
+#cab{width:min(1180px,100% - 32px);height:min(820px,100% - 32px);display:flex;flex-direction:column;border-radius:30px;overflow:hidden;border:7px solid #fff;box-shadow:0 0 0 5px #d8175f,0 16px 0 5px #a30d47;background:#ffc4dc}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#sign{position:absolute;left:14px;top:12px;background:#fff;border-radius:16px;padding:7px 16px 8px;box-shadow:0 4px 0 #d8175f;pointer-events:none}
+#sign b{display:block;font:400 20px/1.15 "Titan One",Fredoka,sans-serif;color:var(--berry)}
+#who{position:absolute;right:14px;top:12px;background:#fff;border-radius:16px;padding:7px 14px;box-shadow:0 4px 0 var(--teal);pointer-events:none;display:flex;gap:8px;align-items:center;font-weight:600}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block;box-shadow:inset -3px -3px 4px #0003,inset 3px 3px 3px #fff9;vertical-align:-3px}
+#toast{position:absolute;left:0;right:0;top:32%;text-align:center;font:400 clamp(34px,7vw,64px)/1.05 "Titan One",Fredoka,sans-serif;color:#fff;-webkit-text-stroke:8px var(--berry);paint-order:stroke fill;pointer-events:none;opacity:0;transform:scale(.6);transition:.22s}
+#toast.on{opacity:1;transform:none}
+#tip{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;pointer-events:none}
+#tip span{background:#fff;border-radius:14px;padding:6px 14px;display:inline-block}
+#bar{display:flex;gap:10px 14px;align-items:center;padding:12px 16px;background:linear-gradient(#ff5c98,#e02268);border-top:5px solid #fff;color:#fff}
+.num{text-align:center;line-height:1.1}.num b{display:block;font:400 28px/1 "Titan One",Fredoka,sans-serif}
+#pow{flex:1;height:34px;border-radius:17px;border:3px solid #fff;background:#7a0d3b;overflow:hidden;position:relative}
+#fill{position:absolute;inset:0;background:linear-gradient(#fff8,#fff0 45%),linear-gradient(90deg,#4be07f,#ffd62e 55%,#ff3b30);clip-path:inset(0 100% 0 0)}
+#pow i{position:absolute;top:0;bottom:0;width:2px;background:#fff7}
+#putt{background:linear-gradient(#ffe978 0 48%,#ffc917 52%);color:var(--ink);box-shadow:0 3px 0 #a36b00;font:400 20px/1 "Titan One",Fredoka,sans-serif;min-height:52px;padding:8px 24px;border-radius:26px;touch-action:none;-webkit-touch-callout:none}
+.set{display:flex;gap:8px}
+.over{position:absolute;inset:0;display:none;overflow:auto;padding:16px}
+.over.on{display:grid}
+.box{margin:auto;background:#fff;border-radius:26px;padding:20px 24px 24px;box-shadow:0 8px 0 #d8175f;max-width:640px;width:100%;text-align:center}
+h1,h2{margin:0;font:400 32px/1.05 "Titan One",Fredoka,sans-serif;color:var(--berry)}
+p{margin:8px 0 14px}
+#title{align-items:end}
+#title.on{display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#title h1{font-size:clamp(46px,10vw,104px);color:#fff;-webkit-text-stroke:14px var(--berry);paint-order:stroke fill;text-align:center;line-height:.95;margin-top:1vh;filter:drop-shadow(0 6px 0 #6d0630)}
+#title .box{margin:0;max-width:520px;padding:16px 22px 20px}
+.pick{display:flex;gap:8px;justify-content:center;margin:8px 0 14px}.pick button{width:54px;padding:8px 0}
+.pick button[aria-pressed=true]{background:linear-gradient(#ff5c98 0 48%,#d8175f 52%);box-shadow:0 3px 0 #8d0a3c}
+.go{font:400 22px/1 "Titan One",Fredoka,sans-serif;min-height:54px;padding:10px 34px;border-radius:27px;background:linear-gradient(#ff5c98 0 48%,#d8175f 52%);box-shadow:0 4px 0 #8d0a3c}
+table{border-collapse:collapse;width:100%;margin:14px 0 18px;font-variant-numeric:tabular-nums;font-size:17px}
+th,td{padding:8px 2px;text-align:center;border-bottom:2px solid #ffd3e4;font-weight:600}
+thead th{background:var(--teal);color:#fff;border:0}thead th:first-child{border-radius:12px 0 0 0}thead th:last-child{border-radius:0 12px 0 0}
+td.u{color:#fff;background:#e02268}td.now{background:#fff3b8}td:last-child{font-size:20px}
+@media(max-width:760px),(max-height:560px){#cab{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}#bar{flex-wrap:wrap;padding:10px 12px}}
+@media(max-width:760px){#pow{order:-1;flex:1 1 60px}.num{order:-2;min-width:58px}#putt{flex:none;order:-1}.set{flex:1 1 100%;justify-content:center}.set button{flex:1;padding:8px 6px;font-size:15px}.num.t{display:none}.box{padding:16px 12px 18px}table{font-size:14px}#sign b{font-size:17px}#title h1{-webkit-text-stroke-width:10px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head><body>
+<main id="cab">
+ <div id="stage">
+  <div id="sign" hidden><b id="hn"></b><span id="hp"></span></div>
+  <div id="who" hidden><i class="dot" id="wd"></i><span id="wn"></span></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="tip" hidden><span id="tt"></span></div>
+  <section class="over on" id="title">
+   <h1>Sugar Links<br>mini golf</h1>
+   <div class="box"><div id="load">Setting out the candy…</div><div id="menu" hidden>
+    <b id="pl">How many players?</b><div class="pick" id="pick" role="group" aria-labelledby="pl"></div>
+    <button class="go" id="play">Play nine holes</button><p id="best" style="margin:12px 0 0"></p></div></div>
+  </section>
+  <section class="over" id="card" role="dialog" aria-labelledby="ch"><div class="box"><h2 id="ch"></h2><p id="cs"></p><div id="ct"></div><button class="go" id="next"></button></div></section>
+ </div>
+ <div id="bar">
+  <div class="num"><b id="ns">0</b>strokes</div><div class="num t"><b id="nt">0</b>total</div>
+  <div id="pow" role="img" aria-label="Power meter"><div id="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
+  <button id="putt">Putt</button>
+  <div class="set"><button id="turn">Turn</button><button id="top" aria-pressed="false">Top</button><button id="cards">Card</button><button id="snd" aria-pressed="true">Sound</button><button id="mus" aria-pressed="true">Music</button></div>
+ </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="holes.js"></script>
+<script src="game.js"></script>
+</body></html>
