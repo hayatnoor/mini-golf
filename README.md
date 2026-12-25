@@ -3,7 +3,7 @@
 Candy mini golf in the browser, in two versions. The start screen lets you pick:
 
 - **Standard** (`standard/`): nine holes in glossy 3D, drawn with three.js.
-- **Classic** (`classic/`): one hole in the style of mid-2000s Shockwave web games.
+- **Classic** (`classic/`): two holes in the style of mid-2000s Shockwave web games.
 
 Plain HTML and JavaScript with no build step. Serve the folder with any static host and open `index.html`.
 Add `#standard` or `#classic` to the address to go straight to a version.
