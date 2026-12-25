@@ -2,9 +2,9 @@
 const $ = id => document.getElementById(id), cv = $('screen'), g = cv.getContext('2d');
 const BALLS = ['#ffffff', '#fff200', '#00e020', '#e00018'], PADS = ['#e8102a', '#ffd800', '#ff8a10'], LIMIT = 10;
 let hole = HOLES[0];                       // the one on screen: always HOLES[S.hole]
-const S = { st: 'menu', n: 1, hole: 0, list: [0, 1], book: [[], [], [], []], cur: 0, strokes: [0, 0, 0, 0], total: [0, 0, 0, 0], aim: -Math.PI / 2, pull: 0, t: 0, tee: 0, onTee: true, wait: 0, still: 0, roll: 0 };
-const ball = { x: 0, y: 0, vx: 0, vy: 0, show: true, scale: 1 }; let from = { x: 0, y: 0 }, swingFrom = 0;
-let courses, panel, keeper; const best = HOLES.map((_, i) => { try { return +localStorage.getItem('sugarlinks-classic-' + (i + 1)) || null; } catch (e) { return null; } });
+const S = { st: 'menu', n: 1, hole: 0, list: HOLES.map((_, i) => i), book: [[], [], [], []], cur: 0, strokes: [0, 0, 0, 0], total: [0, 0, 0, 0], aim: -Math.PI / 2, pull: 0, t: 0, tee: 0, onTee: true, wait: 0, still: 0, roll: 0 };
+const ball = { x: 0, y: 0, vx: 0, vy: 0, show: true, scale: 1 }; let from = { x: 0, y: 0 }, swingFrom = 0, trip = null, splashAt = [0, 0];
+let panel; const best = HOLES.map((_, i) => { try { return +localStorage.getItem('sugarlinks-classic-' + (i + 1)) || null; } catch (e) { return null; } });
 
 /* sound */
 let ac = null, sound = true;
@@ -33,17 +33,21 @@ function next() {
 /* yellow placards */
 function dialog(title, html) { $('dt').textContent = title; $('db').innerHTML = html; $('dialog').hidden = false; }
 function close() { $('dialog').hidden = true; }
+// Paint the hole pictures one at a time, so the menu opens at once.
+function thumbs(i) { const c = document.querySelectorAll('.pic canvas')[i]; if (!c || S.st !== 'menu') return; c.getContext('2d').drawImage(course(i), 92, 0, 532, 298, 0, 0, 312, 175); setTimeout(thumbs, 15, i + 1); }
 const menu = () => {
   S.st = 'menu'; onTee(1); hud();
-  dialog('Main menu', `<p id="who">How many golfers?</p><p class="row" role="group" aria-labelledby="who">${[1, 2, 3, 4].map(n => `<button id="n${n}" data-n="${n}" aria-pressed="${n === S.n}">${n}</button>`).join('')}</p><div class="holes">${HOLES.map((h, i) => `<button class="pic" id="h${i + 1}" data-list="${i}"><canvas width="312" height="175"></canvas><b>Hole ${i + 1}</b><span>${h.name}${best[i] ? ', best ' + best[i] : ''}</span></button>`).join('')}</div><p class="row"><button id="all" data-list="${HOLES.map((_, i) => i).join()}">Play both holes</button></p>`);
-  document.querySelectorAll('.pic canvas').forEach((c, i) => c.getContext('2d').drawImage(courses[i], 92, 0, 532, 298, 0, 0, 312, 175));
+  dialog('Main menu', `<p id="who">How many golfers?</p><p class="row" role="group" aria-labelledby="who">${[1, 2, 3, 4].map(n => `<button id="n${n}" data-n="${n}" aria-pressed="${n === S.n}">${n}</button>`).join('')}</p><p class="row"><button id="all" data-list="${HOLES.map((_, i) => i).join()}">Play all nine</button></p><p>Or practice one hole:</p><div class="holes">${HOLES.map((h, i) => `<button class="pic" id="h${i + 1}" data-list="${i}"><canvas width="312" height="175"></canvas><b>Hole ${i + 1}</b><span>${h.name}${best[i] ? ', best ' + best[i] : ''}</span></button>`).join('')}</div>`);
+  thumbs(0);
 };
-const help = () => dialog('Help', '<p><b>Pick a tee.</b> Before your first putt, point at any of the three candies and the ball moves there.</p><p><b>Aim.</b> Point where you want the ball to go. The putter lines up behind it.</p><p><b>Putt.</b> Hold the mouse button to pull the putter back. The longer you hold, the harder you hit. Let go to swing. On a phone, drag to aim and hold the Putt button. On a keyboard, use the arrow keys and Space.</p><p><b>Hole 1.</b> Climb the ramp and bank across the ice past the goalie, or find the tunnel at the top of the mountain.</p><p><b>Hole 2.</b> Bank left off the candies. The humped bridge is the short way to the cup, but a soft putt rolls back off it. The long way goes round the cherry bush.</p><p>A putt too soft for the ramp rolls back to the tee. The ball is picked up after 10 strokes.</p>');
+const TIPS = ['Climb the ramp and bank across the ice past the goalie, or find the tunnel at the top of the mountain.', 'Bank left off the candies. The humped bridge is the short way, but a soft putt rolls back off it.', 'Putt into the mouth while it is open. The wrapper sways, so your timing decides where the ball comes out.', 'Shoot into the tube to reach the pool table. The two right-hand corner pockets drop to the round green, the others to the green with the candies.', 'Slip past each gumball while it is small.', 'Pass the bouncing ring and hit the end of the ribbon to cross the water. Anywhere else is a splash.', 'Let the banked corners turn the ball, and go under the giant mint while it is in the air.', 'Follow the spiral, or shoot through the black arches. Whirlpools swallow the ball and throw it out in any direction.', 'Hit the chute, or drop the ball onto a passing raft.'];
+const help = () => dialog('Help', `<p><b>Pick a tee.</b> Before your first putt, point at any of the three candies and the ball moves there.</p><p><b>Aim.</b> Point where you want the ball to go. The putter lines up behind it.</p><p><b>Putt.</b> Hold the mouse button to pull the putter back. The longer you hold, the harder you hit. Let go to swing. On a phone, drag to aim and hold the Putt button. On a keyboard, use the arrow keys and Space.</p>${TIPS.map((t, i) => `<p><b>Hole ${i + 1}.</b> ${t}</p>`).join('')}<p>A putt too soft for the ramp rolls back to the tee. The ball is picked up after 10 strokes, and a splash costs one.</p>`);
 function score(end) {
   const row = [...Array(S.n).keys()], more = S.list.indexOf(S.hole) < S.list.length - 1, under = v => v < hole.par ? hole.par - v + ' under' : v === hole.par ? 'par' : v - hole.par + ' over';
   const cell = (p, i) => i === S.hole && !S.book[p][i] ? S.strokes[p] || '' : S.book[p][i] || '';
   let note = ''; if (end) { if (S.n === 1) note = S.strokes[0] === 1 ? 'Hole in one!' : `Hole ${S.hole + 1}: ${S.strokes[0]} strokes, ${under(S.strokes[0])}.`; else if (!more) { const m = Math.min(...S.total.slice(0, S.n)), w = row.filter(p => S.total[p] === m).map(p => p + 1); note = w.length > 1 ? `Players ${w.join(' and ')} tie on ${m}.` : `Player ${w[0]} wins with ${m}.`; } }
-  dialog(end ? (more ? 'Hole ' + (S.hole + 1) + ' complete' : 'Round complete') : 'Score', `<table><tr><th>Golfer</th>${S.list.map(i => `<th>Hole ${i + 1}</th>`).join('')}<th>Total</th></tr><tr><td>Par</td>${S.list.map(i => `<td>${HOLES[i].par}</td>`).join('')}<td>${S.list.reduce((t, i) => t + HOLES[i].par, 0)}</td></tr>${row.map(p => `<tr><td>Player ${p + 1}</td>${S.list.map(i => `<td>${cell(p, i)}</td>`).join('')}<td>${S.total[p]}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}${end ? `<p class="row"><button id="again" data-go="${more ? 'next' : 'again'}">${more ? 'Next hole' : 'Play again'}</button>${more ? '' : '<button id="pickhole" data-go="menu">Pick a hole</button>'}</p>` : ''}`);
+  const nine = S.list.length > 2, who = p => nine ? 'P' + (p + 1) : 'Player ' + (p + 1);
+  dialog(end ? (more ? 'Hole ' + (S.hole + 1) + ' complete' : 'Round complete') : 'Score', `<table class="${nine ? 'nine' : ''}"><tr><th>${nine ? 'Hole' : 'Golfer'}</th>${S.list.map(i => `<th>${nine ? '' : 'Hole '}${i + 1}</th>`).join('')}<th>Total</th></tr><tr><td>Par</td>${S.list.map(i => `<td>${HOLES[i].par}</td>`).join('')}<td>${S.list.reduce((t, i) => t + HOLES[i].par, 0)}</td></tr>${row.map(p => `<tr><td>${who(p)}</td>${S.list.map(i => `<td>${cell(p, i)}</td>`).join('')}<td>${S.total[p]}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}${end ? `<p class="row"><button id="again" data-go="${more ? 'next' : 'again'}">${more ? 'Next hole' : 'Play again'}</button>${more ? '' : '<button id="pickhole" data-go="menu">Pick a hole</button>'}</p>` : ''}`);
   if (end) { S.st = 'over'; $('again').focus({ preventScroll: true }); }
 }
 function onward(go) {
@@ -82,23 +86,25 @@ function tick(dt) {
   S.t += dt; const s = S.st;
   if (s === 'aim') S.aim += ((keys.ArrowRight || 0) + (keys.ArrowDown || 0) - (keys.ArrowLeft || 0) - (keys.ArrowUp || 0)) * dt * 1.1;
   if (s === 'pull') S.pull = Math.min(1, S.pull + dt / 1.05);
-  if (s === 'roll') {
-    const r = step(hole, ball, S.t, dt, hear); S.roll += dt;
+  if (s === 'roll' || (s === 'aim' || s === 'pull') && !S.onTee && (hole.movers || hole.slope(ball.x, ball.y, S.t).some(v => v) || ball.vx || ball.vy)) {   // moving things can nudge a ball at rest
+    const r = step(hole, ball, S.t, dt, hear); if (s === 'roll') S.roll += dt;
     if (r === 'cup') { S.st = 'sink'; S.wait = 0.3; tone(600, 260, 0, 0.09, 0.25); tone(440, 180, 0.09, 0.1, 0.25); tone(330, 130, 0.17, 0.12, 0.2); }
-    else if (r === 'tunnel') { S.st = 'tunnel'; S.wait = hole.tunnel.time; ball.show = false; tone(500, 120, 0, 0.7, 0.14, 'sine'); }
-    else { S.still = Math.hypot(ball.vx, ball.vy) < 1.5 ? S.still + dt : 0;
-      if (S.still > 0.25 || S.roll > 18) { ball.vx = ball.vy = 0; if (S.strokes[S.cur] >= LIMIT) holed(LIMIT, 'Picked up at 10'); else { S.st = 'aim'; S.pull = 0; if (atTee(hole, ball)) { onTee(S.tee); shout('Back to the tee'); } else S.aim = Math.atan2(hole.cup.y - ball.y, hole.cup.x - ball.x); hud(); } } }
-  } else if (s === 'aim' || s === 'pull') if (!S.onTee && (hole.goalie || ball.vx || ball.vy)) step(hole, ball, S.t, dt);   // the goalie may nudge a resting ball
+    else if (r === 'splash') { if (s === 'roll') { S.strokes[S.cur]++; S.total[S.cur]++; } S.st = 'splash'; S.wait = 1.2; splashAt = [ball.x, ball.y]; ball.show = false; tone(420, 70, 0, 0.35, 0.25, 'sine'); tone(240, 50, 0.12, 0.3, 0.2, 'sine'); shout('Splash!'); hud(); }
+    else if (r) { S.st = 'trip'; S.wait = r.time; trip = r; ball.show = !!r.ride; tone(500, 120, 0, 0.5, 0.14, 'sine'); }
+    else if (s === 'roll') { S.still = Math.hypot(ball.vx, ball.vy) < 1.5 ? S.still + dt : 0;
+      if (S.still > 0.25 || S.roll > 18) { ball.vx = ball.vy = 0; if (S.strokes[S.cur] >= LIMIT) holed(LIMIT, 'Picked up at 10'); else { S.st = 'aim'; S.pull = 0; if (atTee(hole, ball)) { onTee(S.tee); shout('Back to the tee'); } else { const c = hole.cups.reduce((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) < Math.hypot(b.x - ball.x, b.y - ball.y) ? a : b); S.aim = Math.atan2(c.y - ball.y, c.x - ball.x); } hud(); } } }
+  }
+  if (s === 'trip' && trip.ride) [ball.x, ball.y] = trip.ride(S.t);
   if (S.wait > 0 && (S.wait -= dt) <= 0) {
-    if (s === 'swing') { const v = speed(swingFrom); from = { x: ball.x, y: ball.y }; ball.vx = v * Math.cos(S.aim); ball.vy = v * Math.sin(S.aim); S.onTee = false; S.strokes[S.cur]++; S.total[S.cur]++; S.st = 'roll'; S.still = S.roll = 0; tone(1100, 260, 0, 0.06, 0.3); hud(); }
-    else if (s === 'tunnel') { leaveTunnel(hole, ball); ball.show = true; S.st = 'roll'; S.still = 0; tone(300, 500, 0, 0.08, 0.15); }
+    if (s === 'swing') { const v = speed(swingFrom); from = { x: ball.x, y: ball.y, tee: S.onTee }; ball.vx = v * Math.cos(S.aim); ball.vy = v * Math.sin(S.aim); S.onTee = false; S.strokes[S.cur]++; S.total[S.cur]++; S.st = 'roll'; S.still = S.roll = 0; tone(1100, 260, 0, 0.06, 0.3); hud(); }
+    else if (s === 'trip') { Object.assign(ball, trip.exit(S.t)); ball.show = true; S.st = 'roll'; S.still = 0; if (trip.time > 0.2) tone(300, 500, 0, 0.08, 0.15); }
+    else if (s === 'splash') { if (S.strokes[S.cur] >= LIMIT) holed(LIMIT, 'Picked up at 10'); else { S.pull = 0; S.st = 'aim'; if (from.tee) onTee(S.tee); else Object.assign(ball, { x: from.x, y: from.y, vx: 0, vy: 0, show: true }); hud(); } }
     else if (s === 'sink') { ball.show = false; const n = S.strokes[S.cur]; [523, 659, 784, 1047].slice(0, n <= hole.par ? 4 : 2).forEach((f, i) => tone(f, f, 0.1 + i * 0.11, 0.22, 0.07, 'square')); holed(n, n === 1 ? 'Hole in one!' : ({ 2: 'Birdie!', 3: 'Par', 4: 'Bogey', 5: 'Double bogey' })[n] || n + ' strokes'); }
     else if (s === 'done') next();
   }
 }
 
 /* drawing */
-function disc(x, y, r, c) { g.fillStyle = 'rgba(0,20,0,.5)'; g.beginPath(); g.arc(x - 1.6, y + 1.8, r, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(x, y, r + 0.4, 0, 7); g.fill(); const s = g.createRadialGradient(x + 1.2, y - 1.6, 0.4, x, y, r); s.addColorStop(0, '#fff'); s.addColorStop(0.45, c); s.addColorStop(1, c === '#ffffff' ? '#a8aca8' : c); g.fillStyle = s; g.beginPath(); g.arc(x, y, r - 0.5, 0, 7); g.fill(); }
 function drawPutter() {
   const o = S.st === 'roll' ? from : ball, ca = Math.cos(S.aim), sa = Math.sin(S.aim);
   const d = S.st === 'swing' ? 8.5 + 46 * swingFrom * (S.wait / 0.09) : S.st === 'roll' ? 8.5 - Math.min(13, S.roll * 90) : 8.5 + 46 * S.pull;
@@ -110,17 +116,18 @@ function drawPutter() {
 let prev = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); acc += Math.min(0.05, (now - prev) / 1000 || 0); prev = now; while (acc > 1 / 240) { tick(1 / 240); acc -= 1 / 240; }
-  g.drawImage(courses[S.hole], 0, 0);
+  g.drawImage(course(S.hole), 0, 0);
   hole.tees.forEach(([x, y], i) => { g.lineWidth = 4; g.strokeStyle = '#111'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.stroke(); g.lineWidth = 6.5; g.stroke(); g.lineWidth = 4.6; g.strokeStyle = PADS[i]; g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(x, y, 5.6, -2, -0.6); g.stroke(); });
-  const q = hole.goalie && hole.goalie(S.t), k = S.t / 0.42 % 4 | 0, drawBall = () => { if (!ball.show) return; const z = S.st === 'sink' ? S.wait / 0.3 : 1; if (z < 1) { ball.x += (hole.cup.x - ball.x) * 0.3; ball.y += (hole.cup.y - ball.y) * 0.3; } if (z > 0.1) disc(ball.x, ball.y, 5 * (0.45 + 0.55 * z), BALLS[S.cur]); };
-  const behind = !q || ball.y < q.y; if (behind) drawBall(); if (q) g.drawImage(keeper[[0, 1, 2, 1][k]], Math.round(q.x) - 36, Math.round(q.y) - 54 + (k & 1)); if (!behind) drawBall();
+  const drawBall = () => { if (!ball.show) return; const z = S.st === 'sink' ? S.wait / 0.3 : 1; if (z < 1) { ball.x += (ball.cup.x - ball.x) * 0.3; ball.y += (ball.cup.y - ball.y) * 0.3; } if (z > 0.1) disc(g, ball.x, ball.y, 5 * (0.45 + 0.55 * z), BALLS[S.cur]); };
+  if (SCENE[S.hole]) SCENE[S.hole](g, S.t, drawBall, ball); else drawBall();
+  if (S.st === 'splash') { const k = 1 - S.wait / 1.2; g.lineWidth = 1.5; for (const o of [0, 0.25]) if (k > o) { g.strokeStyle = `rgba(220,250,255,${1 - k})`; g.beginPath(); g.ellipse(splashAt[0], splashAt[1], (k - o) * 34, (k - o) * 20, 0, 0, 7); g.stroke(); } }
   if (['aim', 'pull', 'swing'].includes(S.st) || S.st === 'roll' && S.roll < 0.4) drawPutter();
   $('putt').classList.toggle('down', S.st === 'pull');
 }
 function fit() { const n = innerWidth < 640, w = $('wrap').clientWidth, h = innerHeight - (n ? 0 : 24); const s = n ? w / 532 : Math.min(w / W, h / H); $('stage').style.setProperty('--s', s); document.body.classList.toggle('narrow', n); }
 addEventListener('resize', fit); fit();
 function boot(d) {
-  courses = COURSES.map(f => f()); panel = paintPanel(); keeper = [0, 1, 2].map(paintGoalie); $('panel').getContext('2d').drawImage(panel, 0, 0); $('wait').remove();
+  panel = paintPanel(); $('panel').getContext('2d').drawImage(panel, 0, 0); $('wait').remove();
   if (d && d.n) { Object.assign(S, d); hole = HOLES[S.hole]; S.st = 'aim'; onTee(1); S.aim = hole.aim; if (d.at) { Object.assign(ball, { x: d.at[0], y: d.at[1] }); S.onTee = false; } hud(); } else menu();
   requestAnimationFrame(frame);
 }

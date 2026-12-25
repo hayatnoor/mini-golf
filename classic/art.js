@@ -20,7 +20,7 @@ const bricks = a => sheet((x, y) => { const u = x * Math.cos(a) + y * Math.sin(a
 const word = (g, s, x, y, f, a, b, w, k) => { g.font = f; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = b; g.strokeText(s, x, y, k); g.fillStyle = a; g.fillText(s, x, y, k); };
 function parSign(g, x, y, a, n) {
   g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#c67860'; g.fillRect(-36, 15, 74, 8); g.fillStyle = '#7c1c18'; g.fillRect(-36, -17, 74, 33); g.strokeStyle = '#a8443a'; g.strokeRect(-35.5, -16.5, 73, 32); g.textAlign = 'left';
-  word(g, n, -31, 13, '900 33px "Arial Black",Arial,sans-serif', '#ffd800', '#4a0a00', 3); word(g, 'Par 3', -7, 6, '900 15px "Arial Black",Arial,sans-serif', '#fff', '#2a0500', 3, 42); g.restore();
+  word(g, n, -31, 13, '900 33px "Arial Black",Arial,sans-serif', '#ffd800', '#4a0a00', 3); word(g, 'Par ' + (HOLES[n - 1].par), -7, 6, '900 15px "Arial Black",Arial,sans-serif', '#fff', '#2a0500', 3, 42); g.restore();
 }
 function pathSign(g, x, y, a, flavor) {
   g.save(); g.translate(x, y); g.rotate(a); g.textAlign = 'center'; word(g, 'SUGAR LINKS', 2, 2, '900 italic 19px "Arial Black",Arial,sans-serif', '#fff', '#0b4a9c', 7, 88); g.fillStyle = '#fff'; g.fillRect(-32, 6, 68, 12); g.strokeStyle = '#0b4a9c'; g.lineWidth = 1.5; g.strokeRect(-32, 6, 68, 12); g.fillStyle = '#e01838'; g.font = '900 9px "Arial Black",Arial,sans-serif'; g.fillText(flavor, 2, 15.5, 62); g.restore();
@@ -78,7 +78,7 @@ function paintWintermint() {
   // signs
   parSign(g, 437, 288, -0.36, '1'); pathSign(g, 562, 314, -0.36, 'WINTERMINT');
   // cup
-  cup(g, HOLES[0].cup);
+  cup(g, HOLES[0].cups[0]);
   dither(g, W, H); return c;
 }
 // A glossy ring candy with moulded ridges.
@@ -139,9 +139,8 @@ function paintCherry() {
   const y0 = h.brick(624), y1 = h.brick(503); fill(path([[624, y0], [503, y1], [494, 350], [624, 350]]), bricks(-0.345)); g.lineWidth = 2; g.strokeStyle = '#2a0c0a'; g.stroke(path([[624, y0], [503, y1]], false));
   parSign(g, 457, 326, -0.24, '2'); pathSign(g, 571, 312, -0.345, 'WILD CHERRY');
   for (const [x, y] of h.candies) ring(g, x, y, 7.6);
-  cup(g, h.cup); dither(g, W, H); return c;
+  cup(g, h.cups[0]); dither(g, W, H); return c;
 }
-const COURSES = [paintWintermint, paintCherry];
 // The turf panel: 138 x 350, drawn over the course's left edge.
 function paintPanel() {
   const c = canvas(140, H), g = c.getContext('2d', { willReadFrequently: true });
