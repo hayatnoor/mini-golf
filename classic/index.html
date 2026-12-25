@@ -45,6 +45,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 @media(prefers-reduced-motion:reduce){#cards .up b{animation:none;background:#a00000}}
 table.nine td,table.nine th{padding-right:2px;text-align:center}
 .narrow .holes{gap:8px}.narrow #db .pic{font-size:14px}.narrow .pic span{font-size:13px}.narrow table.nine{font-size:13px}.narrow #db{padding:6px 12px 14px}
+#net{--net-bg:#ff0;--net-go:#d00000}
 </style></head><body>
 <main id="wrap"><div id="stage">
  <canvas id="screen" width="624" height="350" aria-label="A miniature golf green seen from above"></canvas><canvas id="panel" width="140" height="350" aria-hidden="true"></canvas>
@@ -53,6 +54,7 @@ table.nine td,table.nine th{padding-right:2px;text-align:center}
  <div id="side"><ul id="cards"></ul><nav><button id="mscore">Score</button><button id="mhelp">Help</button><button id="msound" aria-pressed="true">Sound</button><button id="mmenu">Menu</button></nav><button id="putt">Putt</button></div>
  <section id="dialog" role="dialog" aria-labelledby="dt" hidden><header><button id="x" aria-label="Close">×</button><span id="dt"></span></header><div id="db"></div></section>
 </div></main>
+<script src="../net.js"></script>
 <script src="hole.js"></script>
 <script src="art.js"></script>
 <script src="art-front.js"></script>

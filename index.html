@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sugar Links mini golf</title>
-<meta name="claude:search" content="Sugar Links is a candy-themed mini golf game with two versions to pick from on the start screen. Standard is a glossy nine-hole 3D course with a power meter. Classic is nine holes drawn like a mid-2000s Shockwave web game, with dithered top-down art and a pull-back putter. One to four players take turns. The start screen is split between candy pink and hedge green.">
+<meta name="claude:search" content="Sugar Links is a candy-themed mini golf game with two versions to pick from on the start screen. Standard is a glossy nine-hole 3D course with a power meter. Classic is nine holes drawn like a mid-2000s Shockwave web game, with dithered top-down art and a pull-back putter. One to four players take turns on one screen, or two play online by sharing a link. The start screen is split between candy pink and hedge green.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Titan+One&display=swap">
 <style>
@@ -33,14 +33,16 @@ h1{grid-column:1/-1;margin:0;padding:28px 16px 20px;text-align:center;font:400 c
 <script>
 {
 // The address ends in #standard or #classic once a game is picked. Each game is a page of its own, shown in a frame.
-const $ = id => document.getElementById(id), GAMES = ['standard', 'classic']; let now = null;
+const $ = id => document.getElementById(id), GAMES = ['standard', 'classic']; let now = null, code = null;
 function show() {
-  const g = GAMES.find(k => '#' + k === location.hash) || null; if (g === now) return; now = g;
+  const [, g = null, c = null] = location.hash.match(/^#(standard|classic)(?:-([a-z2-9]{6}))?$/) || []; if (g === now && c === code) return; now = g; code = c;
   $('pick').hidden = !!g; $('bar').hidden = $('hold').hidden = !g; $('hold').textContent = '';
   for (const k of GAMES) $('to' + k).setAttribute('aria-pressed', k === g);
-  if (g) { const f = document.createElement('iframe'); f.title = g === 'classic' ? 'Classic mini golf' : 'Standard mini golf'; f.allow = 'autoplay'; f.src = g + '/index.html'; f.onload = () => f.focus(); $('hold').append(f); }
+  if (g) { const f = document.createElement('iframe'); f.title = g === 'classic' ? 'Classic mini golf' : 'Standard mini golf'; f.allow = 'autoplay'; f.src = g + '/index.html' + (c ? '#game-' + c : ''); f.onload = () => f.focus(); $('hold').append(f); }
 }
 for (const k of GAMES) $(k).onclick = $('to' + k).onclick = () => { location.hash = k; show(); };
+// An online round's code goes in the address, so a reload comes back to it: #classic-abc234
+addEventListener('message', e => { const f = $('hold').firstChild, d = e.data; if (!f || e.source !== f.contentWindow || !d || d.sugarlinks !== now || !(d.code === null || /^[a-z2-9]{6}$/.test(d.code))) return; code = d.code; history.replaceState(null, '', '#' + now + (code ? '-' + code : '')); });
 addEventListener('hashchange', show); show();
 }
 </script>

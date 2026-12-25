@@ -246,13 +246,13 @@ const touch = matchMedia('(pointer: coarse)').matches;
 function hud() {
   const on = G0.st !== 'title'; $('sign').hidden = $('who').hidden = !on;
   $('hn').textContent = hole.name; $('hp').textContent = `Hole ${G0.hole + 1}, par ${hole.par}`;
-  $('wd').style.background = COLORS[G0.cur]; $('wn').textContent = 'Player ' + (G0.cur + 1);
+  $('wd').style.background = COLORS[G0.cur]; $('wn').textContent = Online.name(G0.cur);
   $('ns').textContent = G0.strokes; $('nt').textContent = sum(G0.scores[G0.cur] || []) + G0.strokes;
-  $('tip').hidden = !(on && shots < 2 && G0.st === 'aim');
-  $('tt').textContent = touch ? 'Drag on the course to aim. Hold Putt, let go to swing.' : 'Point to aim. Hold the mouse button to build power, let go to putt.';
+  const wait = Online.on && !Online.mine(); $('tip').hidden = !(on && (shots < 2 || wait) && G0.st === 'aim'); $('online').hidden = !Online.on;
+  $('tt').textContent = wait ? (Online.here ? 'Your friend is putting.' : 'Waiting for your friend. The link is under Online.') : touch ? 'Drag on the course to aim. Hold Putt, let go to swing.' : 'Point to aim. Hold the mouse button to build power, let go to putt.';
 }
 function place(x, y) { Object.assign(ball, { x, y, vx: 0, vy: 0 }); G0.last = [x, y]; ballMesh.visible = true; ballMesh.scale.setScalar(1); }
-function tee() { G0.strokes = 0; place(...hole.tee); G0.aim = PI / 2; G0.st = 'aim'; ballMat.map = skins[G0.cur]; ballMat.needsUpdate = true; hud(); toast(G0.n > 1 ? 'Player ' + (G0.cur + 1) : hole.name, 1200); }
+function tee() { G0.strokes = 0; place(...hole.tee); G0.aim = PI / 2; G0.st = 'aim'; ballMat.map = skins[G0.cur]; ballMat.needsUpdate = true; hud(); toast(Online.on ? (G0.cur === Online.seat ? 'Your turn' : 'Friend’s turn') : G0.n > 1 ? 'Player ' + (G0.cur + 1) : hole.name, 1200); }
 function start(n) { Object.assign(G0, { n, cur: 0, hole: 0, scores: Array.from({ length: n }, () => []) }); $('title').classList.remove('on'); turn = 0; build(0); tee(); }
 function toTitle() { G0.st = 'title'; $('card').classList.remove('on'); $('title').classList.add('on'); build(8); ballMesh.visible = false; showBest(); hud(); }
 const showBest = () => { $('best').textContent = best ? `Best round: ${best} (${rel(best - parTo(9))})` : 'Nine holes, par ' + parTo(9); };
@@ -262,30 +262,31 @@ function finish(score, msg) {
 }
 function after() {
   if (G0.cur < G0.n - 1) { G0.cur++; return tee(); }
-  if (G0.hole === 8) { const m = Math.min(...G0.scores.map(sum)); if (!best || m < best) { best = m; try { localStorage.setItem('sugarlinks-best', m); } catch (e) {} } sfx('win'); burst(...hole.cup, 2, 70); }
+  if (G0.hole === 8) { const m = Online.on ? sum(G0.scores[Online.seat]) : Math.min(...G0.scores.map(sum)); if (!best || m < best) { best = m; try { localStorage.setItem('sugarlinks-best', m); } catch (e) {} } sfx('win'); burst(...hole.cup, 2, 70); }
   card(true);
 }
 let peek = false;
 function card(next) {
   peek = !next; const end = next && G0.hole === 8, tot = G0.scores.map(sum), k = G0.scores[0].filter(v => v).length;
   $('ch').textContent = end ? 'Round complete' : 'Scorecard';
-  if (end && G0.n > 1) { const m = Math.min(...tot), w = tot.map((v, i) => v === m ? i + 1 : 0).filter(Boolean); $('cs').textContent = w.length > 1 ? `Players ${w.join(' and ')} tie on ${m}.` : `Player ${w[0]} wins with ${m}, ${rel(m - parTo(9))}.`; }
+  if (end && G0.n > 1) { const m = Math.min(...tot), w = tot.map((v, i) => v === m ? i + 1 : 0).filter(Boolean); $('cs').textContent = w.length > 1 ? `${Online.on ? 'You' : `Players ${w.join(' and ')}`} tie on ${m}.` : `${Online.on && w[0] - 1 === Online.seat ? 'You win' : Online.name(w[0] - 1) + ' wins'} with ${m}, ${rel(m - parTo(9))}.`; }
   else if (G0.n === 1) $('cs').textContent = k ? `${tot[0]} strokes, ${rel(tot[0] - parTo(k))} after ${k} ${k > 1 ? 'holes' : 'hole'}.` : 'No holes finished yet.';
   else $('cs').textContent = next ? 'Next up: ' + HOLES[G0.hole + 1].name : 'Lowest total wins.';
-  $('ct').innerHTML = `<table><thead><tr><th>Hole</th>${HOLES.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Sum</th></tr></thead><tbody><tr><th>Par</th>${HOLES.map(h => `<td>${h.par}</td>`).join('')}<td>${parTo(9)}</td></tr>${G0.scores.map((s, p) => `<tr><th aria-label="Player ${p + 1}"><i class="dot" style="background-color:${COLORS[p]}"></i> P${p + 1}</th>${HOLES.map((h, i) => `<td class="${s[i] && s[i] < h.par ? 'u' : i === G0.hole ? 'now' : ''}">${s[i] || ''}</td>`).join('')}<td>${tot[p]}</td></tr>`).join('')}</tbody></table>`;
+  $('ct').innerHTML = `<table><thead><tr><th>Hole</th>${HOLES.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Sum</th></tr></thead><tbody><tr><th>Par</th>${HOLES.map(h => `<td>${h.par}</td>`).join('')}<td>${parTo(9)}</td></tr>${G0.scores.map((s, p) => `<tr><th aria-label="${Online.name(p)}"><i class="dot" style="background-color:${COLORS[p]}"></i> ${Online.on ? Online.name(p) : 'P' + (p + 1)}</th>${HOLES.map((h, i) => `<td class="${s[i] && s[i] < h.par ? 'u' : i === G0.hole ? 'now' : ''}">${s[i] || ''}</td>`).join('')}<td>${tot[p]}</td></tr>`).join('')}</tbody></table>`;
   $('next').textContent = peek ? 'Back to the green' : end ? 'Play again' : 'Next hole'; if (next) G0.st = end ? 'end' : 'card'; $('card').classList.add('on'); $('next').focus({ preventScroll: true });
 }
-$('next').onclick = () => { $('card').classList.remove('on'); $('next').blur(); if (peek) { peek = false; return; } if (G0.hole === 8) return toTitle(); G0.hole++; G0.cur = 0; turn = 0; build(G0.hole); tee(); };
+$('next').onclick = () => { if (!peek && !Online.free()) return Online.here || Online.show(); $('card').classList.remove('on'); $('next').blur(); if (peek) { peek = false; return; } if (G0.hole === 8) { if (!Online.on) return toTitle(); start(2); return Online.commit(); } G0.hole++; G0.cur = 0; turn = 0; build(G0.hole); tee(); Online.commit(); };
+$('online').onclick = $('friend').onclick = () => Online.show();
 const open = () => $('card').classList.contains('on');
 
 /* ---------- input ---------- */
 let chargeT = 0, swing = 0;
-const charge = () => { if (G0.st === 'aim' && !open()) { G0.st = 'charge'; chargeT = 0; G0.p = 0; hud(); } };
-const release = () => { if (G0.st === 'charge') { if (G0.p < 0.02) { G0.st = 'aim'; return hud(); } G0.st = 'swing'; swing = 0; } };
+const charge = () => { if (G0.st === 'aim' && !open() && Online.mine()) { G0.st = 'charge'; chargeT = 0; G0.p = 0; hud(); } };
+const release = () => { if (G0.st === 'charge') { if (G0.p < 0.02 || !Online.mine()) { G0.st = 'aim'; return hud(); } G0.st = 'swing'; swing = 0; } };
 const cancel = () => { if (G0.st === 'charge') { G0.st = 'aim'; G0.p = 0; hud(); } };
 const ray = new T.Raycaster();
 function aimAt(e) {
-  if (G0.st !== 'aim') return; const r = cv.getBoundingClientRect(), z = hole.h(ball.x, ball.y) + R, o = new T.Vector3();
+  if (G0.st !== 'aim' || !Online.mine()) return; const r = cv.getBoundingClientRect(), z = hole.h(ball.x, ball.y) + R, o = new T.Vector3();
   ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, cam);
   if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -z), o) && Math.hypot(o.x - ball.x, -o.z - ball.y) > 0.3) G0.aim = Math.atan2(-o.z - ball.y, o.x - ball.x);
 }
@@ -298,7 +299,7 @@ $('putt').addEventListener('pointerdown', e => { wake(); $('putt').setPointerCap
 $('putt').addEventListener('pointerup', release); $('putt').addEventListener('pointercancel', cancel);
 const keys = {};
 addEventListener('keydown', e => {
-  if (G0.st === 'title' || open()) return; if (e.key === 'Escape') return cancel();
+  if (G0.st === 'title' || open() || Online.open) return; if (e.key === 'Escape') return cancel();
   if (e.key === ' ' && !(document.activeElement && document.activeElement.closest('.set'))) { e.preventDefault(); if (!e.repeat) { wake(); charge(); } }
   if (e.key.startsWith('Arrow')) { keys[e.key] = e.shiftKey ? 0.25 : 1; e.preventDefault(); }
 });
@@ -320,11 +321,11 @@ function sunk() {
   G0.st = 'sink'; G0.wait = 0.45; sfx('cup');
 }
 function update(dt) {
-  G0.t += dt; const s = G0.st;
-  if (s === 'charge') { chargeT += dt; const q = chargeT / 1.15 % 2; G0.p = q < 1 ? q : 2 - q; }
-  if (s === 'aim') { const l = (keys.ArrowLeft || 0) + (keys.ArrowUp || 0) - (keys.ArrowRight || 0) - (keys.ArrowDown || 0); G0.aim += l * dt * 1.1; }
-  if (s === 'swing') { swing += dt; if (swing > 0.13) { const v = putSpeed(G0.p); G0.last = [ball.x, ball.y]; ball.vx = v * Math.cos(G0.aim); ball.vy = v * Math.sin(G0.aim); G0.strokes++; shots++; G0.st = 'roll'; G0.still = G0.roll = 0; sfx('putt'); hud(); } }
-  if (['aim', 'charge', 'swing', 'roll'].includes(s)) {
+  G0.t += dt; const s = G0.st, own = Online.mine();
+  if (s === 'charge' && own) { chargeT += dt; const q = chargeT / 1.15 % 2; G0.p = q < 1 ? q : 2 - q; }
+  if (s === 'aim' && own) { const l = (keys.ArrowLeft || 0) + (keys.ArrowUp || 0) - (keys.ArrowRight || 0) - (keys.ArrowDown || 0); G0.aim += l * dt * 1.1; }
+  if (s === 'swing') { swing += dt; if (swing > 0.13) { Online.struck({ a: G0.aim, p: G0.p, x: ball.x, y: ball.y, t: G0.t }); const v = putSpeed(G0.p); G0.last = [ball.x, ball.y]; ball.vx = v * Math.cos(G0.aim); ball.vy = v * Math.sin(G0.aim); G0.strokes++; shots++; G0.st = 'roll'; G0.still = G0.roll = 0; sfx('putt'); hud(); } }
+  if (s === 'roll' || s === 'swing' && (own || G0.st === 'roll') || (s === 'aim' || s === 'charge') && own) {
     const r = step(ball, hole, G0.t, dt, bounce);
     if (r === 'cup') { if (!G0.strokes) G0.strokes = 1; sunk(); }
     else if (r === 'fudge') { sfx('splash'); burst(ball.x, ball.y, 0.1, 26, '#6b3418'); ballMesh.visible = false; if (s === 'roll') G0.strokes++; G0.st = 'splash'; G0.wait = 1.1; toast('Splash! One stroke penalty', 1300); hud(); }
@@ -344,7 +345,8 @@ function update(dt) {
 let prev = 0, acc = 0, px = 0, py = 0; const STEP = 1 / 240, axis = new T.Vector3(), quat = new T.Quaternion();
 function draw(now) {
   requestAnimationFrame(draw); const dt = Math.min(0.05, (now - prev) / 1000 || 0); prev = now;
-  if (!(peek && open())) { acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; } }
+  if (Online.on || !(peek && open())) { acc += dt; while (acc >= STEP) { update(STEP); acc -= STEP; } }
+  Online.frame();
   const s = G0.st, z = hole.h(ball.x, ball.y), dx = ball.x - px, dy = ball.y - py, d = Math.hypot(dx, dy); px = ball.x; py = ball.y;
   if (d > 1e-5 && d < 1) { axis.set(-dy / -d * -1, 0, -dx / d); quat.setFromAxisAngle(axis, d / R); ballMesh.quaternion.premultiply(quat); }
   ballMesh.position.copy(V(ball.x, ball.y, z + R));
@@ -367,11 +369,26 @@ function draw(now) {
 function boot(data) {
   drawPick(); $('load').hidden = true; $('menu').hidden = false; const d = data && data.round;
   if (d && d.scores) { players = d.n; Object.assign(G0, { n: d.n, cur: d.cur, hole: d.hole, scores: d.scores }); $('title').classList.remove('on'); build(d.hole); tee(); G0.strokes = d.strokes; if (d.strokes) place(...d.at); if (d.scores[d.cur][d.hole]) after(); hud(); }
-  else toTitle();
+  else { toTitle(); Online.start(); }
   ready = true; requestAnimationFrame(draw);
 }
+/* online rounds: see net.js */
+const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, int = (v, a, b) => Number.isInteger(v) && num(v, a, b), onCourse = (x, y) => num(x, -60, 60) && num(y, -60, 60);
+Online.init({ id: 'standard', clock: t => t === undefined ? G0.t : G0.t = t, cur: () => G0.cur, settled: () => ['title', 'aim', 'charge', 'card', 'end'].includes(G0.st), over: () => G0.st === 'card' || G0.st === 'end',
+  snap: () => ({ st: G0.st === 'card' || G0.st === 'end' ? 'over' : 'aim', hole: G0.hole, cur: G0.cur, strokes: G0.strokes, scores: G0.scores.map(b => HOLES.map((_, i) => b[i] || 0)), at: [ball.x, ball.y], aim: G0.aim }),
+  good: g => !!g && ['aim', 'over'].includes(g.st) && int(g.hole, 0, 8) && int(g.cur, 0, 1) && int(g.strokes, 0, 99) && Array.isArray(g.scores) && g.scores.length === 2 && g.scores.every(b => Array.isArray(b) && b.length === 9 && b.every(v => int(v, 0, 99))) && Array.isArray(g.at) && onCourse(...g.at) && num(g.aim, -1e4, 1e4),
+  apply(g, first) {
+    const was = G0.st, over = was === 'card' || was === 'end', moved = first || over || g.cur !== G0.cur, fresh = first || g.hole !== G0.hole; Object.assign(G0, { n: 2, cur: g.cur, hole: g.hole, scores: g.scores, wait: 0, p: 0 }); $('title').classList.remove('on');
+    if (fresh) { turn = 0; build(g.hole); } if (g.st === 'over') { G0.strokes = 0; return card(true); }
+    if (over || first) { peek = false; $('card').classList.remove('on'); $('next').blur(); } if (moved) tee(); G0.st = 'aim'; G0.strokes = g.strokes; place(...g.at); G0.aim = g.aim;
+  },
+  aim: () => [G0.aim, G0.st === 'charge' ? G0.p : 0, ball.x, ball.y, G0.t], okAim: a => num(a[0], -1e4, 1e4) && num(a[1], 0, 1) && onCourse(a[2], a[3]),
+  show(a) { G0.aim += Math.atan2(Math.sin(a[0] - G0.aim), Math.cos(a[0] - G0.aim)) * 0.25; G0.st = a[1] > 0 ? 'charge' : 'aim'; G0.p += (a[1] - G0.p) * 0.35; ball.x = a[2]; ball.y = a[3]; },
+  okShot: s => num(s.a, -1e4, 1e4) && num(s.p, 0, 1) && onCourse(s.x, s.y),
+  fire(s) { place(s.x, s.y); G0.aim = s.a; G0.p = s.p; swing = 1; G0.st = 'swing'; G0.t -= STEP; },   // the next tick strikes, on the same clock as theirs
+  fresh() { start(2); }, left() { players = 1; drawPick(); G0.n = 1; G0.scores = [[]]; toTitle(); }, hud, say: t => toast(t, 1700) });
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => G0.st === 'title' || G0.st === 'end' ? {} : { round: { n: G0.n, cur: G0.cur, hole: G0.hole, scores: G0.scores, strokes: G0.strokes, at: ball.vx || ball.vy || G0.st === 'splash' || G0.st === 'pipe' ? G0.last : [ball.x, ball.y] } });
+if (hot && hot.snapshot) hot.snapshot(() => Online.on || G0.st === 'title' || G0.st === 'end' ? {} : { round: { n: G0.n, cur: G0.cur, hole: G0.hole, scores: G0.scores, strokes: G0.strokes, at: ball.vx || ball.vy || G0.st === 'splash' || G0.st === 'pipe' ? G0.last : [ball.x, ball.y] } });
 const fonts = document.fonts ? Promise.race([document.fonts.load('40px "Titan One"').catch(() => 0), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
 fonts.then(() => hot && hot.ready ? hot.ready(boot) : boot((hot && hot.data) || {}));
 window.golf = { state: G0, ball, build, tee, card };

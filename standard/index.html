@@ -50,6 +50,7 @@ td.u{color:#fff;background:#e02268}td.now{background:#fff3b8}td:last-child{font-
 @media(max-width:760px),(max-height:560px){#cab{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}#bar{flex-wrap:wrap;padding:10px 12px}}
 @media(max-width:760px){#pow{order:-1;flex:1 1 60px}.num{order:-2;min-width:58px}#putt{flex:none;order:-1}.set{flex:1 1 100%;justify-content:center}.set button{flex:1;padding:8px 6px;font-size:15px}.num.t{display:none}.box{padding:16px 12px 18px}table{font-size:14px}#sign b{font-size:17px}#title h1{-webkit-text-stroke-width:10px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#menu .go+.go{margin-top:10px}@media(max-width:760px){.set:has(#online:not([hidden])){flex-wrap:wrap}.set:has(#online:not([hidden])) button{flex:1 0 28%}}#net{--net-bg:#fff3f8;--net-ink:#4a0a2c;--net-line:#b3104f;--net-go:#c2185b;--net-round:20px}
 </style></head><body>
 <main id="cab">
  <div id="stage">
@@ -61,7 +62,7 @@ td.u{color:#fff;background:#e02268}td.now{background:#fff3b8}td:last-child{font-
    <h1>Sugar Links<br>mini golf</h1>
    <div class="box"><div id="load">Setting out the candy…</div><div id="menu" hidden>
     <b id="pl">How many players?</b><div class="pick" id="pick" role="group" aria-labelledby="pl"></div>
-    <button class="go" id="play">Play nine holes</button><p id="best" style="margin:12px 0 0"></p></div></div>
+    <button class="go" id="play">Play nine holes</button><button class="go" id="friend">Play a friend online</button><p id="best" style="margin:12px 0 0"></p></div></div>
   </section>
   <section class="over" id="card" role="dialog" aria-labelledby="ch"><div class="box"><h2 id="ch"></h2><p id="cs"></p><div id="ct"></div><button class="go" id="next"></button></div></section>
  </div>
@@ -69,10 +70,11 @@ td.u{color:#fff;background:#e02268}td.now{background:#fff3b8}td:last-child{font-
   <div class="num"><b id="ns">0</b>strokes</div><div class="num t"><b id="nt">0</b>total</div>
   <div id="pow" role="img" aria-label="Power meter"><div id="fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
   <button id="putt">Putt</button>
-  <div class="set"><button id="turn">Turn</button><button id="top" aria-pressed="false">Top</button><button id="cards">Card</button><button id="snd" aria-pressed="true">Sound</button><button id="mus" aria-pressed="true">Music</button></div>
+  <div class="set"><button id="online" hidden>Online</button><button id="turn">Turn</button><button id="top" aria-pressed="false">Top</button><button id="cards">Card</button><button id="snd" aria-pressed="true">Sound</button><button id="mus" aria-pressed="true">Music</button></div>
  </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../net.js"></script>
 <script src="holes.js"></script>
 <script src="game.js"></script>
 </body></html>
