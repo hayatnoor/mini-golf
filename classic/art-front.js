@@ -174,5 +174,3 @@ const SCENE = {
   }
 };
 function disc(g, x, y, r, c) { g.fillStyle = 'rgba(0,20,0,.5)'; g.beginPath(); g.arc(x - 1.6, y + 1.8, r, 0, 7); g.fill(); g.fillStyle = '#222'; g.beginPath(); g.arc(x, y, r + 0.4, 0, 7); g.fill(); const s = g.createRadialGradient(x + 1.2, y - 1.6, 0.4, x, y, r); s.addColorStop(0, '#fff'); s.addColorStop(0.45, c); s.addColorStop(1, c === '#ffffff' ? '#a8aca8' : c); g.fillStyle = s; g.beginPath(); g.arc(x, y, r - 0.5, 0, 7); g.fill(); }
-const COURSES = [paintWintermint, paintCherry, paintChew, paintBreak, paintGrove, paintRibbon, paintMint, paintSour, paintRaft], painted = [];
-const course = i => { if (!painted[i]) { if (i < 2) seed = 5 + i; painted[i] = COURSES[i](); } return painted[i]; };

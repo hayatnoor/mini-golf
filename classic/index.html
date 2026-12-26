@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sugar Links classic</title>
-<meta name="claude:search" content="Sugar Links classic is a nine-hole miniature golf game styled after mid-2000s Shockwave web games. Pick a candy tee, aim with the mouse or a finger, hold to pull the putter back and release to putt past a hockey goalie, a chewing mouth, a pool table, whirlpools and floating candy rafts. Dithered top-down pixel art with a hedge backdrop, brick path, red rails and yellow scoreboards.">
+<meta name="claude:search" content="Sugar Links classic is an 18-hole miniature golf game styled after mid-2000s Shockwave web games. Pick a candy tee, aim with the mouse or a finger, hold to pull the putter back and release to putt past a hockey goalie, a chewing mouth, a pool table, whirlpools, a baseball field, a ferry and sliding bridges. Dithered top-down pixel art with a hedge backdrop, brick path, red rails and yellow scoreboards.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&family=Luckiest+Guy&display=swap">
 <style>
@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .narrow nav{display:flex;justify-content:space-between;padding:12px 0 0}.narrow nav button{height:44px;font-size:18px;padding-left:16px}.narrow nav button::before{top:14px;border-width:7px 0 7px 11px}
 .narrow #putt{display:block;position:static;width:100%;min-height:64px;font-size:22px}.narrow #dialog{left:14px;right:14px;top:8px;max-height:440px;z-index:3}.narrow #shout{left:0;top:110px}.narrow #tip{left:10px;right:10px;top:-42px;font-size:13px;border-top:2px solid #000;border-radius:9px;line-height:1.2;text-align:center}
 @media(prefers-reduced-motion:reduce){#cards .up b{animation:none;background:#a00000}}
-table.nine td,table.nine th{padding-right:2px;text-align:center}
+table.nine+table.nine{margin-top:16px}.row{flex-wrap:wrap}table.nine td,table.nine th{padding-right:2px;text-align:center}
 .narrow .holes{gap:8px}.narrow #db .pic{font-size:14px}.narrow .pic span{font-size:13px}.narrow table.nine{font-size:13px}.narrow #db{padding:6px 12px 14px}
 #net{--net-bg:#ff0;--net-go:#d00000}
 </style></head><body>
@@ -58,5 +58,6 @@ table.nine td,table.nine th{padding-right:2px;text-align:center}
 <script src="hole.js"></script>
 <script src="art.js"></script>
 <script src="art-front.js"></script>
+<script src="art-back.js"></script>
 <script src="game.js"></script>
 </body></html>
